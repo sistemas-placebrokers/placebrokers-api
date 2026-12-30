@@ -101,6 +101,7 @@ describe('limites', () => {
 });
 
 describe('retorno com ou sem nota', () => {
+  const amanha = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   const registrar = async (dados) => {
     const criar = jest.fn().mockImplementation(async (d) => ({ id: 'a1', ...d }));
     const s = new LeadAtividadeService({ leadRepository: { buscarPorId: jest.fn().mockResolvedValue({ id: 'l1', corretor: { id: 'c1' } }) }, atividadeRepository: { criar } });
@@ -108,12 +109,12 @@ describe('retorno com ou sem nota', () => {
     return criar.mock.calls[0][0].descricao;
   };
   test('lembrete sem nota grava a frase padrão, a mesma que o banco procura', async () => {
-    expect(await registrar({ descricao: '  ', proximoContatoEm: '2026-12-30T12:00:00Z' })).toBe(NOTA_PADRAO_RETORNO);
+    expect(await registrar({ descricao: '  ', proximoContatoEm: amanha })).toBe(NOTA_PADRAO_RETORNO);
     const sql = fs.readFileSync(path.join(__dirname, '../db/migrations/20261222_lead_parado_painel.sql'), 'utf8');
     expect(sql).toContain(`btrim(a.descricao) <> '${NOTA_PADRAO_RETORNO}'`);
   });
   test('com nota, grava a nota; sem data, a descrição continua obrigatória', async () => {
-    expect(await registrar({ descricao: 'Volta de viagem dia 30', proximoContatoEm: '2026-12-30T12:00:00Z' })).toBe('Volta de viagem dia 30');
+    expect(await registrar({ descricao: 'Volta de viagem dia 30', proximoContatoEm: amanha })).toBe('Volta de viagem dia 30');
     await expect(registrar({ descricao: '' })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
   });
 });
