@@ -1,0 +1,33 @@
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   
+  workflow_dispatch: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    container:
+      image: postgres:17-alpine
+
+    steps:
+      # O dump tem dados pessoais (leads, clientes): só sai daqui criptografado.
+      # Restaurar: gpg --decrypt backup.dump.gpg > backup.dump (pede a senha BACKUP_SENHA).
+      - name: Gerar dump do banco (criptografado)
+        run: |
+          test -n "$BACKUP_SENHA" || { echo "Falta o secret BACKUP_SENHA: sem ele o backup não é gerado."; exit 1; }
+          apk add --no-cache gnupg >/dev/null
+          pg_dump "$SUPABASE_DB_URL" -F c -f backup.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_SENHA" --symmetric --cipher-algo AES256 -o backup.dump.gpg backup.dump
+          rm backup.dump
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+
+      - name: Enviar dump como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup.dump.gpg
+          retention-days: 30
