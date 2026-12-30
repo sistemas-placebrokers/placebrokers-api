@@ -13,7 +13,7 @@ const EMPRESA = {
   nome: 'Place Brokers Negócios Imobiliários',
   creci: 'CRECI 18303-J',
   endereco: 'R. Bruno Veloso, 333A, Boa Viagem, Recife/PE, 51021-280',
-  suporte: 'suporte@placebrokers.com.br',
+  suporte: 'renan.mkt@placebrokers.com.br',
   instagram: 'https://www.instagram.com/placebrokers.imobiliaria/',
 };
 
